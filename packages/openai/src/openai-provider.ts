@@ -11,6 +11,7 @@ import type {
   SkillsV4,
   TranscriptionModelV4,
   Experimental_SpeechTranslationModelV4 as SpeechTranslationModelV4,
+  WithProviderOptions,
 } from '@ai-sdk/provider';
 import {
   type Resolvable,
@@ -52,10 +53,20 @@ import type { OpenAITranscriptionModelId } from './transcription/openai-transcri
 import { OpenAISpeechTranslationModel } from './speech-translation/openai-speech-translation-model';
 import type { OpenAISpeechTranslationModelId } from './speech-translation/openai-speech-translation-model-options';
 import { OpenAISkills } from './skills/openai-skills';
+import type {
+  OpenAIChatModelProviderOptions,
+  OpenAICompletionModelProviderOptions,
+  OpenAIResponsesModelProviderOptions,
+} from './openai-provider-options';
 import { VERSION } from './version';
 
 export interface OpenAIProvider extends ProviderV4 {
-  (modelId: OpenAIResponsesModelId): LanguageModelV4;
+  <MODEL_ID extends OpenAIResponsesModelId>(
+    modelId: MODEL_ID,
+  ): WithProviderOptions<
+    LanguageModelV4,
+    { openai?: OpenAIResponsesModelProviderOptions<MODEL_ID> }
+  >;
 
   /** Creates an experimental Choice/Score/Boolean decision model using the Decisions API. */
   decisionModel(modelId: OpenAIDecisionModelId): DecisionModelV4;
@@ -70,22 +81,42 @@ export interface OpenAIProvider extends ProviderV4 {
   /**
    * Creates an OpenAI model for text generation.
    */
-  languageModel(modelId: OpenAIResponsesModelId): LanguageModelV4;
+  languageModel<MODEL_ID extends OpenAIResponsesModelId>(
+    modelId: MODEL_ID,
+  ): WithProviderOptions<
+    LanguageModelV4,
+    { openai?: OpenAIResponsesModelProviderOptions<MODEL_ID> }
+  >;
 
   /**
    * Creates an OpenAI chat model for text generation.
    */
-  chat(modelId: OpenAIChatModelId): LanguageModelV4;
+  chat<MODEL_ID extends OpenAIChatModelId>(
+    modelId: MODEL_ID,
+  ): WithProviderOptions<
+    LanguageModelV4,
+    { openai?: OpenAIChatModelProviderOptions<MODEL_ID> }
+  >;
 
   /**
    * Creates an OpenAI responses API model for text generation.
    */
-  responses(modelId: OpenAIResponsesModelId): LanguageModelV4;
+  responses<MODEL_ID extends OpenAIResponsesModelId>(
+    modelId: MODEL_ID,
+  ): WithProviderOptions<
+    LanguageModelV4,
+    { openai?: OpenAIResponsesModelProviderOptions<MODEL_ID> }
+  >;
 
   /**
    * Creates an OpenAI completion model for text generation.
    */
-  completion(modelId: OpenAICompletionModelId): LanguageModelV4;
+  completion(
+    modelId: OpenAICompletionModelId,
+  ): WithProviderOptions<
+    LanguageModelV4,
+    { openai?: OpenAICompletionModelProviderOptions }
+  >;
 
   /**
    * Creates a model for text embeddings.

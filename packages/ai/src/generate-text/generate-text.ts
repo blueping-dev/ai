@@ -3,6 +3,7 @@ import {
   sanitizeRequestMetadata,
 } from '../telemetry/get-request-origin';
 import type {
+  InferModelProviderOptions,
   LanguageModelV4GenerateResult,
   LanguageModelV4ToolCall,
 } from '@ai-sdk/provider';
@@ -147,6 +148,7 @@ import {
   mapWithConcurrency,
   prepareToolCallConcurrency,
 } from './tool-call-concurrency';
+import type { WidenProviderOptionStrings } from './widen-provider-option-strings';
 
 const originalGenerateId = createIdGenerator({
   prefix: 'aitxt',
@@ -258,13 +260,25 @@ export async function generateText<
   TOOLS extends ToolSet,
   RUNTIME_CONTEXT extends Context = Context,
   OUTPUT extends Output = Output<string, string>,
+  MODEL extends LanguageModel = LanguageModel,
+  const OPTIONS extends ProviderOptions = ProviderOptions,
 >(
-  options: GenerateTextOptions<TOOLS, RUNTIME_CONTEXT, OUTPUT>,
+  options: GenerateTextOptions<
+    TOOLS,
+    RUNTIME_CONTEXT,
+    OUTPUT,
+    MODEL,
+    | InferModelProviderOptions<NoInfer<MODEL>>
+    | (OPTIONS &
+        NoInfer<
+          WidenProviderOptionStrings<InferModelProviderOptions<MODEL>, OPTIONS>
+        >)
+  >,
 ): Promise<GenerateTextResult<TOOLS, RUNTIME_CONTEXT, OUTPUT>> {
   const steeringRun = startSteeringRun(options.experimental_steering);
 
   try {
-    return await generateTextInternal<TOOLS, RUNTIME_CONTEXT, OUTPUT>(
+    return await generateTextInternal<TOOLS, RUNTIME_CONTEXT, OUTPUT, MODEL>(
       options,
       steeringRun,
     );
@@ -279,12 +293,18 @@ type GenerateTextOptions<
   TOOLS extends ToolSet,
   RUNTIME_CONTEXT extends Context,
   OUTPUT extends Output,
-> = Parameters<typeof generateTextInternal<TOOLS, RUNTIME_CONTEXT, OUTPUT>>[0];
+  MODEL extends LanguageModel = LanguageModel,
+  OPTIONS = ProviderOptions,
+> = Parameters<
+  typeof generateTextInternal<TOOLS, RUNTIME_CONTEXT, OUTPUT, MODEL, OPTIONS>
+>[0];
 
 async function generateTextInternal<
   TOOLS extends ToolSet,
   RUNTIME_CONTEXT extends Context = Context,
   OUTPUT extends Output = Output<string, string>,
+  MODEL extends LanguageModel = LanguageModel,
+  OPTIONS = unknown,
 >(
   {
     model: modelArg,
@@ -307,7 +327,7 @@ async function generateTextInternal<
     experimental_toolApprovalSecret,
     experimental_telemetry,
     telemetry = experimental_telemetry,
-    providerOptions,
+    providerOptions: providerOptionsInput,
     activeTools,
     toolOrder,
     toolCallConcurrency,
@@ -351,7 +371,7 @@ async function generateTextInternal<
       /**
        * The language model to use.
        */
-      model: LanguageModel;
+      model: MODEL;
 
       /**
        * The tool choice strategy. Default: 'auto'.
@@ -386,7 +406,7 @@ async function generateTextInternal<
        * to the provider from the AI SDK and enable provider-specific
        * functionality that can be fully encapsulated in the provider.
        */
-      providerOptions?: ProviderOptions;
+      providerOptions?: OPTIONS;
 
       /**
        * The sandbox environment that is passed through to tool execution.
@@ -670,6 +690,8 @@ async function generateTextInternal<
     },
   steeringRun: SteeringRun | undefined,
 ): Promise<GenerateTextResult<TOOLS, RUNTIME_CONTEXT, OUTPUT>> {
+  const providerOptions = providerOptionsInput as ProviderOptions | undefined;
+
   // assign default values to include:
   include = {
     requestBody: include?.requestBody ?? false,
